@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Magazine Survey</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 800px; margin: 24px auto; padding: 0 16px; }
+    .card { border: 1px solid #ddd; border-radius: 12px; padding: 16px; margin-bottom: 16px; }
+    label { display:block; margin-top:8px; }
+    input, select, button { padding:8px; margin-top:4px; width:100%; }
+    button { cursor:pointer; }
+    .row { display:flex; gap:16px; flex-wrap:wrap; }
+    .col { flex: 1 1 300px; }
+    #msg { margin-top:8px; }
+  </style>
+</head>
+<body>
+  <h1>Magazine Survey</h1>
+
+  <div class="row">
+    <div class="card col">
+      <h3>Add Contestant</h3>
+
+      <label>Name</label>
+      <input id="name" placeholder="Enter name" />
+
+      <label>Age</label>
+      <input id="age" type="number" min="0" placeholder="Enter age" />
+
+      <label>City (optional)</label>
+      <input id="city" placeholder="Enter city" />
+
+      <label>Reaction</label>
+      <select id="reaction">
+        <option value="LIKE">LIKE</option>
+        <option value="MODERATE">MODERATE</option>
+        <option value="NOT_LIKE">NOT_LIKE</option>
+        <option value="NOT_AWARE">NOT_AWARE</option>
+      </select>
+
+      <br/><br/>
+      <button onclick="save()">Save</button>
+      <div id="msg"></div>
+    </div>
+
+    <div class="card col">
+      <h3>Reactions (Pie)</h3>
+      <canvas id="pieChart" width="400" height="400"></canvas>
+    </div>
+  </div>
+
+<script>
+let chart;
+
+async function save() {
+  const body = {
+    name: document.getElementById('name').value.trim(),
+    age: parseInt(document.getElementById('age').value || '0'),
+    city: document.getElementById('city').value.trim(),
+    reaction: document.getElementById('reaction').value
+  };
+
+  const res = await fetch('/api/contestants', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  });
+
+  const msg = document.getElementById('msg');
+  if (res.ok) {
+    msg.textContent = 'Saved!';
+    msg.style.color = 'green';
+    // clear inputs
+    document.getElementById('name').value = '';
+    document.getElementById('age').value = '';
+    document.getElementById('city').value = '';
+    document.getElementById('reaction').value = 'LIKE';
+    await loadStats();
+  } else {
+    const t = await res.text();
+    msg.textContent = 'Error: ' + t;
+    msg.style.color = 'red';
+  }
+}
+
+async function loadStats() {
+  const res = await fetch('/api/stats');
+  const data = await res.json();
+  const labels = Object.keys(data);
+  const values = Object.values(data);
+
+  const ctx = document.getElementById('pieChart');
+  if (chart) chart.destroy();
+  chart = new Chart(ctx, {
+    type: 'pie',
+    data: { labels, datasets: [{ data: values }] },
+    options: { plugins: { legend: { position: 'bottom' } } }
+  });
+}
+
+loadStats();
+</script>
+</body>
+</html>
